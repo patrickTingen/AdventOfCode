@@ -1,14 +1,17 @@
 /* SmallGrid.p
 */
 DEFINE TEMP-TABLE ttGrid NO-UNDO
+  FIELD iID  AS INTEGER
   FIELD iCol AS INTEGER 
   FIELD iRow AS INTEGER 
   FIELD cVal AS CHARACTER
   INDEX idxPrim iCol iRow
-  INDEX idxVal cVal iCol iRow. 
+  INDEX idxVal cVal iCol iRow
+  INDEX idxID iID. 
   
-DEFINE VARIABLE iNumCols AS INTEGER NO-UNDO INITIAL ?.
-DEFINE VARIABLE iNumRows AS INTEGER NO-UNDO INITIAL ?.
+DEFINE VARIABLE giMaxID   AS INTEGER NO-UNDO.
+DEFINE VARIABLE giNumCols AS INTEGER NO-UNDO INITIAL ?.
+DEFINE VARIABLE giNumRows AS INTEGER NO-UNDO INITIAL ?.
   
 FUNCTION setPos RETURNS LOGICAL
   ( piCol AS INTEGER
@@ -20,14 +23,18 @@ FUNCTION setPos RETURNS LOGICAL
   FIND bGrid WHERE bGrid.iCol = piCol AND bGrid.iRow = piRow NO-ERROR.
   IF NOT AVAILABLE bGrid THEN 
   DO:
+    giMaxID = giMaxID + 1.
+
     CREATE bGrid.
-    ASSIGN bGrid.iCol = piCol
-           bGrid.iRow = piRow
-           bGrid.cVal = pcVal.
+    ASSIGN 
+      bGrid.iID  = giMaxID
+      bGrid.iCol = piCol
+      bGrid.iRow = piRow
+      bGrid.cVal = pcVal.
            
     /* Might need to adjust dimensions */
-    IF iNumCols = ? OR piCol > iNumCols THEN iNumCols = piCol.
-    IF iNumRows = ? OR piRow > iNumRows THEN iNumRows = piRow.             
+    IF giNumCols = ? OR piCol > giNumCols THEN giNumCols = piCol.
+    IF giNumRows = ? OR piRow > giNumRows THEN giNumRows = piRow.             
   END.
 
   bGrid.cVal = pcVal.
@@ -51,8 +58,8 @@ FUNCTION loadGrid RETURNS LOGICAL
   ( pcFile AS CHARACTER 
   ): 
   DEFINE VARIABLE cData  AS LONGCHAR  NO-UNDO.
-  DEFINE VARIABLE iCol     AS INTEGER   NO-UNDO.
-  DEFINE VARIABLE iRow     AS INTEGER   NO-UNDO.
+  DEFINE VARIABLE iCol   AS INTEGER   NO-UNDO.
+  DEFINE VARIABLE iRow   AS INTEGER   NO-UNDO.
   DEFINE VARIABLE cVal   AS CHARACTER NO-UNDO.
   DEFINE VARIABLE iStart AS INTEGER   NO-UNDO.
   DEFINE BUFFER bGrid FOR ttGrid.
@@ -62,11 +69,11 @@ FUNCTION loadGrid RETURNS LOGICAL
   cData = TRIM(REPLACE(cData,'~r',''),'~n').
 
   /* Max dimensions of playing field */
-  iNumCols = LENGTH(ENTRY(1,cData,'~n')).
-  iNumRows = NUM-ENTRIES(cData,'~n').
+  giNumCols = LENGTH(ENTRY(1,cData,'~n')).
+  giNumRows = NUM-ENTRIES(cData,'~n').
 
-  DO iRow = 1 TO iNumRows:
-    DO iCol = 1 TO iNumCols:
+  DO iRow = 1 TO giNumRows:
+    DO iCol = 1 TO giNumCols:
       cVal = SUBSTRING(ENTRY(iRow, cData, '~n'), iCol, 1).
       setPos(iCol, iRow, cVal).
     END.
@@ -80,8 +87,8 @@ FUNCTION getPartialGrid RETURNS CHARACTER
   , piToX   AS INTEGER
   , piToY   AS INTEGER
   ): 
-  DEFINE VARIABLE iCol    AS INTEGER   NO-UNDO.
-  DEFINE VARIABLE iRow    AS INTEGER   NO-UNDO.
+  DEFINE VARIABLE iCol  AS INTEGER  NO-UNDO.
+  DEFINE VARIABLE iRow  AS INTEGER  NO-UNDO.
   DEFINE VARIABLE cGrid AS LONGCHAR NO-UNDO.
 
   DO iRow = MIN(piFromY,piToY) TO MAX(piFromY,piToY):
@@ -97,7 +104,7 @@ END FUNCTION. /* getPartialGrid */
 
 FUNCTION getGrid RETURNS CHARACTER
   ( ): 
-  RETURN getPartialGrid(1, 1, iNumCols, iNumRows).
+  RETURN getPartialGrid(1, 1, giNumCols, giNumRows).
 END FUNCTION. /* getGrid */
 
 

@@ -1,0 +1,1 @@
+start c:\dlc11.7\bin\prowin32.exe -basekey ini -ininame c:\dlc11.7\bin\progress.ini -debugalert -s 1000000 -nb 20000 -l 10000
